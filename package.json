@@ -9,8 +9,8 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@libsql/client": "^0.17.4",
     "bcrypt": "^6.0.0",
-    "better-sqlite3": "^12.11.1",
     "chart.js": "^4.5.1",
     "json2csv": "^6.0.0-alpha.2",
     "lucide-react": "^1.21.0",
@@ -22,7 +22,6 @@
   },
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",
-    "@types/better-sqlite3": "^7.6.13",
     "@types/json2csv": "^5.0.7",
     "@types/node": "^20",
     "@types/react": "^19",

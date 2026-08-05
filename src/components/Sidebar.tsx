@@ -1,12 +1,17 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { LayoutDashboard, MessageSquare, BarChart3, LogOut } from 'lucide-react';
-import { signOut } from 'next-auth/react';
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const router = useRouter();
+
+  const handleSignOut = () => {
+    document.cookie = 'bwg_admin_auth=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+    router.push('/login');
+  };
 
   const links = [
     { href: '/admin', label: 'Dashboard', icon: <LayoutDashboard size={20} /> },
@@ -60,7 +65,7 @@ export default function Sidebar() {
 
       <div style={{ padding: '1.5rem 1rem', borderTop: '1px solid var(--color-gray-200)' }}>
         <button
-          onClick={() => signOut()}
+          onClick={handleSignOut}
           style={{
             display: 'flex',
             alignItems: 'center',

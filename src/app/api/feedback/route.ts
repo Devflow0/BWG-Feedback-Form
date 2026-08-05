@@ -23,33 +23,35 @@ export async function POST(request: Request) {
     const forwardedFor = request.headers.get('x-forwarded-for');
     const ip_address = forwardedFor ? forwardedFor.split(',')[0] : '127.0.0.1';
 
-    const stmt = db.prepare(`
-      INSERT INTO feedback (
-        property, rating, staff_rating, room_rating, food_rating, value_rating, 
-        has_issue, issue_details, comments, guest_name, guest_email, ip_address
-      )
-      VALUES (
-        @property, @rating, @staff_rating, @room_rating, @food_rating, @value_rating, 
-        @has_issue, @issue_details, @comments, @guest_name, @guest_email, @ip_address
-      )
-    `);
-
-    const result = stmt.run({
-      property,
-      rating,
-      staff_rating: staff_rating || null,
-      room_rating: room_rating || null,
-      food_rating: food_rating || null,
-      value_rating: value_rating || null,
-      has_issue: has_issue || 0,
-      issue_details: issue_details || null,
-      comments: comments || null,
-      guest_name: guest_name || null,
-      guest_email: guest_email || null,
-      ip_address,
+    const result = await db.execute({
+      sql: `
+        INSERT INTO feedback (
+          property, rating, staff_rating, room_rating, food_rating, value_rating, 
+          has_issue, issue_details, comments, guest_name, guest_email, ip_address
+        )
+        VALUES (
+          ?, ?, ?, ?, ?, ?, 
+          ?, ?, ?, ?, ?, ?
+        )
+      `,
+      args: [
+        property,
+        rating,
+        staff_rating || null,
+        room_rating || null,
+        food_rating || null,
+        value_rating || null,
+        has_issue || 0,
+        issue_details || null,
+        comments || null,
+        guest_name || null,
+        guest_email || null,
+        ip_address
+      ]
     });
 
-    return NextResponse.json({ success: true, id: result.lastInsertRowid });
+    // In libsql, lastInsertRowid is BigInt, so we convert it to Number for JSON serialization
+    return NextResponse.json({ success: true, id: Number(result.lastInsertRowid) });
   } catch (error) {
     console.error('Failed to submit feedback:', error);
     return NextResponse.json(
@@ -76,40 +78,41 @@ export async function GET(request: NextRequest) {
     const limit = 10;
     const offset = (page - 1) * limit;
 
-    let query = 'SELECT * FROM feedback WHERE 1=1';
-    const params: any = {};
+    let sql = 'SELECT * FROM feedback WHERE 1=1';
+    const args: any[] = [];
 
     if (search) {
-      query += ` AND (guest_name LIKE @search OR guest_email LIKE @search OR comments LIKE @search)`;
-      params.search = `%${search}%`;
+      sql += ` AND (guest_name LIKE ? OR guest_email LIKE ? OR comments LIKE ?)`;
+      args.push(`%${search}%`, `%${search}%`, `%${search}%`);
     }
 
     if (property) {
-      query += ` AND property = @property`;
-      params.property = property;
+      sql += ` AND property = ?`;
+      args.push(property);
     }
 
     if (rating) {
-      query += ` AND rating = @rating`;
-      params.rating = rating;
+      sql += ` AND rating = ?`;
+      args.push(rating);
     }
 
     // Count total
-    const countQuery = query.replace('SELECT *', 'SELECT COUNT(*) as total');
-    const totalResult = db.prepare(countQuery).get(params) as { total: number };
+    const countSql = sql.replace('SELECT *', 'SELECT COUNT(*) as total');
+    const totalResult = await db.execute({ sql: countSql, args });
+    const total = Number(totalResult.rows[0].total) || 0;
 
     // Add sorting and pagination
-    query += ` ORDER BY created_at DESC LIMIT @limit OFFSET @offset`;
-    params.limit = limit;
-    params.offset = offset;
+    sql += ` ORDER BY created_at DESC LIMIT ? OFFSET ?`;
+    args.push(limit, offset);
 
-    const feedback = db.prepare(query).all(params);
+    const feedbackResult = await db.execute({ sql, args });
+    const feedback = feedbackResult.rows;
 
     return NextResponse.json({
       feedback,
-      total: totalResult.total,
+      total,
       page,
-      totalPages: Math.ceil(totalResult.total / limit),
+      totalPages: Math.ceil(total / limit),
     });
   } catch (error) {
     console.error('Failed to fetch feedback:', error);

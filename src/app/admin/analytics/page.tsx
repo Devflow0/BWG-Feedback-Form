@@ -3,27 +3,30 @@ import AnalyticsCharts from '@/components/AnalyticsCharts';
 
 export default async function AnalyticsPage() {
   // Get Average rating by property
-  const propertyRatings = db.prepare(`
+  const propertyRatingsResult = await db.execute(`
     SELECT property, AVG(rating) as avg_rating 
     FROM feedback 
     GROUP BY property
-  `).all();
+  `);
+  const propertyRatings = propertyRatingsResult.rows;
 
   // Get Monthly feedback trends
-  const monthlyTrends = db.prepare(`
+  const monthlyTrendsResult = await db.execute(`
     SELECT strftime('%Y-%m', created_at) as month, COUNT(*) as count 
     FROM feedback 
     GROUP BY month 
     ORDER BY month ASC
-  `).all();
+  `);
+  const monthlyTrends = monthlyTrendsResult.rows;
 
   // Get Rating distribution
-  const ratingDistribution = db.prepare(`
+  const ratingDistributionResult = await db.execute(`
     SELECT rating, COUNT(*) as count 
     FROM feedback 
     GROUP BY rating
     ORDER BY rating DESC
-  `).all();
+  `);
+  const ratingDistribution = ratingDistributionResult.rows;
 
   // Basic word extraction for common themes (mocked logic or simple extraction could be done here, 
   // but for now we'll just display a placeholder since true NLP is out of scope for a basic SQLite query)

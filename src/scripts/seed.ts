@@ -25,18 +25,14 @@ async function seed() {
     },
   ];
 
-  const insertUser = db.prepare(`
-    INSERT OR IGNORE INTO users (name, email, password_hash, role)
-    VALUES (@name, @email, @password_hash, @role)
-  `);
-
   for (const user of users) {
     const hash = await bcrypt.hash(user.password, 10);
-    insertUser.run({
-      name: user.name,
-      email: user.email,
-      password_hash: hash,
-      role: user.role,
+    await db.execute({
+      sql: `
+        INSERT OR IGNORE INTO users (name, email, password_hash, role)
+        VALUES (?, ?, ?, ?)
+      `,
+      args: [user.name, user.email, hash, user.role]
     });
     console.log(`Seeded user: ${user.email}`);
   }

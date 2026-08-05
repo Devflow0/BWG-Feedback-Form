@@ -19,27 +19,28 @@ export async function GET(request: Request) {
     const rating = searchParams.get('rating') || '';
     const format = searchParams.get('format') || 'csv';
 
-    let query = 'SELECT * FROM feedback WHERE 1=1';
-    const params: any = {};
+    let sql = 'SELECT * FROM feedback WHERE 1=1';
+    const args: any[] = [];
 
     if (search) {
-      query += ` AND (guest_name LIKE @search OR guest_email LIKE @search OR comments LIKE @search)`;
-      params.search = `%${search}%`;
+      sql += ` AND (guest_name LIKE ? OR guest_email LIKE ? OR comments LIKE ?)`;
+      args.push(`%${search}%`, `%${search}%`, `%${search}%`);
     }
 
     if (property) {
-      query += ` AND property = @property`;
-      params.property = property;
+      sql += ` AND property = ?`;
+      args.push(property);
     }
 
     if (rating) {
-      query += ` AND rating = @rating`;
-      params.rating = rating;
+      sql += ` AND rating = ?`;
+      args.push(rating);
     }
 
-    query += ` ORDER BY created_at DESC`;
+    sql += ` ORDER BY created_at DESC`;
 
-    const feedback = db.prepare(query).all(params);
+    const feedbackResult = await db.execute({ sql, args });
+    const feedback = feedbackResult.rows as any[];
 
     if (format === 'csv') {
       const json2csvParser = new Parser({

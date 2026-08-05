@@ -1,33 +1,39 @@
 import db from '@/lib/db';
 import { MessageSquare, Star, Calendar, TrendingUp } from 'lucide-react';
 
-export default function AdminDashboard() {
+export default async function AdminDashboard() {
   // Fetch summary stats
-  const totalFeedbackResult = db.prepare('SELECT COUNT(*) as count FROM feedback').get() as { count: number };
-  const avgRatingResult = db.prepare('SELECT AVG(rating) as avg FROM feedback').get() as { avg: number };
+  const totalFeedbackResult = await db.execute('SELECT COUNT(*) as count FROM feedback');
+  const avgRatingResult = await db.execute('SELECT AVG(rating) as avg FROM feedback');
   
   // Feedback this month
-  const thisMonthResult = db.prepare(`
+  const thisMonthResult = await db.execute(`
     SELECT COUNT(*) as count FROM feedback 
     WHERE strftime('%Y-%m', created_at) = strftime('%Y-%m', 'now')
-  `).get() as { count: number };
+  `);
 
   // Feedback this week (SQLite doesn't have a direct 'week' function that's easy, so we use days)
-  const thisWeekResult = db.prepare(`
+  const thisWeekResult = await db.execute(`
     SELECT COUNT(*) as count FROM feedback 
     WHERE created_at >= date('now', '-7 days')
-  `).get() as { count: number };
+  `);
+
+  const totalCount = Number(totalFeedbackResult.rows[0].count) || 0;
+  const avgRating = Number(avgRatingResult.rows[0].avg) || 0;
+  const thisMonthCount = Number(thisMonthResult.rows[0].count) || 0;
+  const thisWeekCount = Number(thisWeekResult.rows[0].count) || 0;
 
   const stats = [
-    { label: 'Total Feedback', value: totalFeedbackResult.count, icon: <MessageSquare size={24} color="var(--color-fg)" />, color: 'var(--color-bg-secondary)' },
-    { label: 'Average Rating', value: Number(avgRatingResult.avg || 0).toFixed(1), icon: <Star size={24} color="var(--color-fg)" />, color: 'var(--color-bg-secondary)' },
-    { label: 'Feedback This Month', value: thisMonthResult.count, icon: <Calendar size={24} color="#059669" />, color: '#D1FAE5' },
-    { label: 'Feedback This Week', value: thisWeekResult.count, icon: <TrendingUp size={24} color="#2563EB" />, color: '#DBEAFE' },
+    { label: 'Total Feedback', value: totalCount, icon: <MessageSquare size={24} color="var(--color-fg)" />, color: 'var(--color-bg-secondary)' },
+    { label: 'Average Rating', value: avgRating.toFixed(1), icon: <Star size={24} color="var(--color-fg)" />, color: 'var(--color-bg-secondary)' },
+    { label: 'Feedback This Month', value: thisMonthCount, icon: <Calendar size={24} color="#059669" />, color: '#D1FAE5' },
+    { label: 'Feedback This Week', value: thisWeekCount, icon: <TrendingUp size={24} color="#2563EB" />, color: '#DBEAFE' },
   ];
 
-  const recentFeedback = db.prepare(`
+  const recentFeedbackResult = await db.execute(`
     SELECT * FROM feedback ORDER BY created_at DESC LIMIT 5
-  `).all() as any[];
+  `);
+  const recentFeedback = recentFeedbackResult.rows as any[];
 
   return (
     <div>
@@ -68,17 +74,17 @@ export default function AdminDashboard() {
                 </tr>
               ) : (
                 recentFeedback.map((item) => (
-                  <tr key={item.id}>
+                  <tr key={item.id as number}>
                     <td style={{ fontWeight: 500 }}>{item.property}</td>
                     <td>
                       <div className="flex items-center gap-1">
-                        {item.rating} <Star size={14} fill="var(--color-fg)" color="var(--color-fg)" />
+                        {item.rating as number} <Star size={14} fill="var(--color-fg)" color="var(--color-fg)" />
                       </div>
                     </td>
                     <td>{item.guest_name || 'Anonymous'}</td>
-                    <td>{new Date(item.created_at).toLocaleDateString()}</td>
+                    <td>{new Date(item.created_at as string).toLocaleDateString()}</td>
                     <td>
-                      <span className={`badge badge-${item.status.toLowerCase()}`}>{item.status}</span>
+                      <span className={`badge badge-${(item.status as string).toLowerCase()}`}>{item.status}</span>
                     </td>
                   </tr>
                 ))
