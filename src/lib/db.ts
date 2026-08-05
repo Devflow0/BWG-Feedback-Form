@@ -27,6 +27,8 @@ async function initDb() {
         room_rating INTEGER,
         food_rating INTEGER,
         value_rating INTEGER,
+        has_issue INTEGER DEFAULT 0,
+        issue_details TEXT,
         comments TEXT,
         guest_name TEXT,
         guest_email TEXT,
@@ -45,6 +47,7 @@ async function initDb() {
       }
     };
 
+    // Keep these for backwards compatibility with existing local sqlite files
     await addColumn(`ALTER TABLE feedback ADD COLUMN staff_rating INTEGER;`);
     await addColumn(`ALTER TABLE feedback ADD COLUMN room_rating INTEGER;`);
     await addColumn(`ALTER TABLE feedback ADD COLUMN food_rating INTEGER;`);
@@ -56,7 +59,7 @@ async function initDb() {
   }
 }
 
-// Fire and forget initialization (safe for development and small-scale production)
-initDb().catch(console.error);
+// Export initialization promise so API routes can wait for it on cold start
+export const dbReady = initDb().catch(console.error);
 
 export default db;

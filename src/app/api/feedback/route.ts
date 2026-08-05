@@ -1,10 +1,12 @@
 import { NextResponse } from 'next/server';
 import { NextRequest } from 'next/server';
 import { cookies } from 'next/headers';
-import db from '@/lib/db';
+import db, { dbReady } from '@/lib/db';
 
 export async function POST(request: Request) {
   try {
+    await dbReady; // Ensure tables are initialized on cold start
+
     const body = await request.json();
     const { 
       property, rating, staff_rating, room_rating, food_rating, value_rating, 
@@ -63,6 +65,8 @@ export async function POST(request: Request) {
 
 export async function GET(request: NextRequest) {
   try {
+    await dbReady; // Ensure tables are initialized on cold start
+
     const cookieStore = await cookies();
     const isAuthenticated = cookieStore.get('bwg_admin_auth')?.value === 'true';
 
