@@ -40,15 +40,19 @@ db.exec(`
   );
 `);
 
-try {
-  db.exec(`ALTER TABLE feedback ADD COLUMN staff_rating INTEGER;`);
-  db.exec(`ALTER TABLE feedback ADD COLUMN room_rating INTEGER;`);
-  db.exec(`ALTER TABLE feedback ADD COLUMN food_rating INTEGER;`);
-  db.exec(`ALTER TABLE feedback ADD COLUMN value_rating INTEGER;`);
-  db.exec(`ALTER TABLE feedback ADD COLUMN has_issue INTEGER DEFAULT 0;`);
-  db.exec(`ALTER TABLE feedback ADD COLUMN issue_details TEXT;`);
-} catch (e) {
-  // Columns likely already exist
-}
+const addColumn = (query: string) => {
+  try {
+    db.exec(query);
+  } catch (e) {
+    // Column likely already exists
+  }
+};
+
+addColumn(`ALTER TABLE feedback ADD COLUMN staff_rating INTEGER;`);
+addColumn(`ALTER TABLE feedback ADD COLUMN room_rating INTEGER;`);
+addColumn(`ALTER TABLE feedback ADD COLUMN food_rating INTEGER;`);
+addColumn(`ALTER TABLE feedback ADD COLUMN value_rating INTEGER;`);
+addColumn(`ALTER TABLE feedback ADD COLUMN has_issue INTEGER DEFAULT 0;`);
+addColumn(`ALTER TABLE feedback ADD COLUMN issue_details TEXT;`);
 
 export default db;
